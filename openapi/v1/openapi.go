@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-resty/resty/v2" // resty 是一个优秀的 rest api 客户端，可以极大的减少开发基于 rest 标准接口求请求的封装工作量
@@ -29,6 +30,7 @@ type openAPI struct {
 	sandbox     bool   // 请求沙箱环境
 	debug       bool   // debug 模式，调试sdk时候使用
 	lastTraceID string // lastTraceID id
+	userAgent   string // 用户自定义追加到 User-Agent 末尾的内容；为空时仅使用 SDK 默认 UA
 
 	restyClient *resty.Client // resty client 复用
 }
@@ -53,7 +55,7 @@ func (o *openAPI) Setup(botAppID string, tokenSource oauth2.TokenSource, inSandb
 	api := &openAPI{
 		appID:       botAppID,
 		tokenSource: tokenSource,
-		timeout:     5 * time.Second,
+		timeout:     10 * time.Second,
 		sandbox:     inSandbox,
 	}
 	api.setupClient(botAppID) // 初始化可复用的 client
@@ -72,6 +74,19 @@ func (o *openAPI) SetDebug(debug bool) openapi.OpenAPI {
 	return o
 }
 
+// WithUserAgent 设置自定义 User-Agent 后缀。
+//
+// 实际发送的 User-Agent 为 "<version.String()> <ua>"，例如：
+//
+//	BotGoSDK/v0.0.2 my-app/1.0
+//
+// 传入空串将恢复为仅使用 SDK 默认 UA（即 version.String() 本身）。
+func (o *openAPI) WithUserAgent(ua string) openapi.OpenAPI {
+	o.userAgent = strings.TrimSpace(ua)
+	o.restyClient.SetHeader("User-Agent", composeUserAgent(o.userAgent))
+	return o
+}
+
 // Transport 透传请求
 func (o *openAPI) Transport(ctx context.Context, method, url string, body interface{}) ([]byte, error) {
 	resp, err := o.request(ctx).SetBody(body).Execute(method, url)
@@ -85,7 +100,7 @@ func (o *openAPI) setupClient(appID string) {
 		SetLogger(log.DefaultLogger).
 		SetDebug(o.debug).
 		SetTimeout(o.timeout).
-		SetHeader("User-Agent", version.String()).
+		SetHeader("User-Agent", composeUserAgent(o.userAgent)).
 		SetHeader("X-Union-Appid", appID).
 		SetPreRequestHook(
 			func(_ *resty.Client, request *http.Request) error {
@@ -102,7 +117,6 @@ func (o *openAPI) setupClient(appID string) {
 					return err
 				}
 				c.SetAuthScheme(tk.TokenType)
-				log.Debugf("token type:%s", tk.TokenType)
 				c.SetAuthToken(tk.AccessToken)
 				return nil
 			},
@@ -195,4 +209,18 @@ func createTransport(localAddr net.Addr, idleConns int) *http.Transport {
 		MaxIdleConnsPerHost:   idleConns,
 		MaxConnsPerHost:       idleConns,
 	}
+}
+
+// composeUserAgent 拼接最终的 User-Agent。
+//
+// 拼接规则：
+//   - extra 为空：返回 version.String()，保持默认行为不变
+//   - extra 非空：返回 "<version.String()> <extra>"
+func composeUserAgent(extra string) string {
+	base := version.String()
+	extra = strings.TrimSpace(extra)
+	if extra == "" {
+		return base
+	}
+	return base + " " + extra
 }

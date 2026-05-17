@@ -128,7 +128,7 @@ func (w *QQBotTokenSource) getNewToken() (*oauth2.Token, error) {
 	}
 	req.Header.Add("Content-Type", "application/json")
 	client := &http.Client{
-		Timeout: 10 * time.Second,
+		Timeout: 30 * time.Second,
 	}
 	rsp, err := client.Do(req)
 	if err != nil {
@@ -217,10 +217,6 @@ func StartRefreshAccessToken(ctx context.Context, tokenSource oauth2.TokenSource
 	return nil
 }
 
-var (
-	r = rand.New(rand.NewSource(time.Now().Unix()))
-)
-
 // getRefreshSec 为token刷新保留提前量。避免由于网络延迟等原因导致的token刷新不及时。
 func getRefreshMilliSec(tokenTTLSec int64) int64 {
 	refreshMilliSec := tokenTTLSec * 1000
@@ -230,8 +226,7 @@ func getRefreshMilliSec(tokenTTLSec int64) int64 {
 	refreshMilliSec -= defaultExpiryDeltaMillSec
 	// 随机化，避免所有机器人都同时获取access_token
 	if refreshMilliSec > randTimeUpperLimitMilliSec {
-		rand := r.Int63n(randTimeUpperLimitMilliSec)
-		log.Debugf("rand:%d", rand)
+		rand := rand.Int63n(randTimeUpperLimitMilliSec)
 		refreshMilliSec -= rand
 	}
 	return refreshMilliSec

@@ -21,3 +21,5 @@ require (
 	golang.org/x/oauth2 v0.23.0 // indirect
 	golang.org/x/sync v0.1.0 // indirect
 )
+
+replace github.com/tencent-connect/botgo => ../

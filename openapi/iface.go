@@ -46,6 +46,11 @@ type Base interface {
 	// SetDebug 设置调试模式, 输出更多过程日志
 	SetDebug(debug bool) OpenAPI
 
+	// WithUserAgent 设置自定义 User-Agent。
+	// 设置后实际发送的 User-Agent 形如 "<version.String()> <ua>"；
+	// 传入空串则恢复为仅使用 SDK 默认 UA。
+	WithUserAgent(ua string) OpenAPI
+
 	// Transport 透传请求，如果 sdk 没有及时跟进新的接口的变更，可以使用该方法进行透传，openapi 实现时可以按需选择是否实现该接口
 	Transport(ctx context.Context, method, url string, body interface{}) ([]byte, error)
 
@@ -102,6 +107,22 @@ type MessageAPI interface {
 
 	// RetractGroupMessage 撤回群消息
 	RetractGroupMessage(ctx context.Context, groupID, msgID string, opt ...options.Option) error
+
+	// PostGroupUploadPrepare 群文件分片上传预处理
+	PostGroupUploadPrepare(ctx context.Context, groupID string, req *dto.UploadPrepareReq,
+		opt ...options.Option) (*dto.UploadPrepareRsp, error)
+
+	// PostGroupUploadPartFinish 群文件分片上传完成上报
+	PostGroupUploadPartFinish(ctx context.Context, groupID string, req *dto.UploadPartFinishReq,
+		opt ...options.Option) (*dto.UploadPartFinishRsp, error)
+
+	// PostC2CUploadPrepare C2C 文件分片上传预处理
+	PostC2CUploadPrepare(ctx context.Context, userID string, req *dto.UploadPrepareReq,
+		opt ...options.Option) (*dto.UploadPrepareRsp, error)
+
+	// PostC2CUploadPartFinish C2C 文件分片上传完成上报
+	PostC2CUploadPartFinish(ctx context.Context, userID string, req *dto.UploadPartFinishReq,
+		opt ...options.Option) (*dto.UploadPartFinishRsp, error)
 }
 
 // GuildAPI guild 相关接口

@@ -112,11 +112,14 @@ type WSInteractionData Interaction
 
 // ***************** 群消息/C2C消息  *****************
 
-// WSGroupATMessageData 群@机器人的事件
-type WSGroupATMessageData Message
+// WSGroupMessageData 群消息事件（包含群@机器人 GROUP_AT_MESSAGE_CREATE 与群普通消息 GROUP_MESSAGE_CREATE）
+type WSGroupMessageData UserMessage
+
+// Deprecated: 请使用 WSGroupMessageData，本类型保留仅为兼容旧版本调用方。
+type WSGroupATMessageData = WSGroupMessageData
 
 // WSC2CMessageData  c2c消息事件
-type WSC2CMessageData Message
+type WSC2CMessageData UserMessage
 
 // ************************************************
 

@@ -109,7 +109,7 @@ func (c *Client) Listening() error {
 			}
 			return err
 		case <-c.heartBeatTicker.C:
-			log.Debugf("%s listened heartBeat", c.session)
+			// log.Debugf("%s listened heartBeat", c.session)
 			heartBeatEvent := &dto.WSPayload{
 				WSPayloadBase: dto.WSPayloadBase{
 					OPCode: dto.WSHeartbeat,
@@ -125,8 +125,6 @@ func (c *Client) Listening() error {
 // Write 往 ws 写入数据
 func (c *Client) Write(message *dto.WSPayload) error {
 	m, _ := json.Marshal(message)
-	log.Infof("%s write %s message, %v", c.session, dto.OPMeans(message.OPCode), string(m))
-
 	if err := c.conn.WriteMessage(wss.TextMessage, m); err != nil {
 		log.Errorf("%s WriteMessage failed, %v", c.session, err)
 		c.closeChan <- err

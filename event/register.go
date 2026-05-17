@@ -32,8 +32,10 @@ var DefaultHandlers struct {
 
 	Interaction InteractionEventHandler
 
-	GroupATMessage     GroupATMessageEventHandler
-	C2CMessage         C2CMessageEventHandler
+	GroupATMessage GroupATMessageEventHandler
+	GroupMessage   GroupMessageEventHandler
+	C2CMessage     C2CMessageEventHandler
+
 	SubscribeMsgStatus SubscribeMsgStatusEventHandler
 	C2CFriend          C2CFriendEventHandler
 
@@ -104,7 +106,10 @@ type InteractionEventHandler func(event *dto.WSPayload, data *dto.WSInteractionD
 // ***************** 群消息/C2C消息  *****************
 
 // GroupATMessageEventHandler 群中at机器人消息事件 handler
-type GroupATMessageEventHandler func(event *dto.WSPayload, data *dto.WSGroupATMessageData) error
+type GroupATMessageEventHandler func(event *dto.WSPayload, data *dto.WSGroupMessageData) error
+
+// GroupMessageEventHandler 群消息事件 handler
+type GroupMessageEventHandler   func(event *dto.WSPayload, data *dto.WSGroupMessageData) error
 
 // C2CMessageEventHandler 机器人消息事件 handler
 type C2CMessageEventHandler func(event *dto.WSPayload, data *dto.WSC2CMessageData) error
@@ -231,9 +236,12 @@ func registerMessageHandlers(i dto.Intent, handlers ...interface{}) dto.Intent {
 		case MessageAuditEventHandler:
 			DefaultHandlers.MessageAudit = handle
 			i = i | dto.EventToIntent(dto.EventMessageAuditPass, dto.EventMessageAuditReject)
-		case GroupATMessageEventHandler:
+		case GroupATMessageEventHandler: // GROUP_AT_MESSAGE_CREATE
 			DefaultHandlers.GroupATMessage = handle
 			i = i | dto.EventToIntent(dto.EventGroupAtMessageCreate)
+		case GroupMessageEventHandler: // GROUP_MESSAGE_CREATE（机器人有“接收所有群消息”权限时下发）
+			DefaultHandlers.GroupMessage = handle
+			i = i | dto.EventToIntent(dto.EventGroupMessageCreate)
 		case C2CMessageEventHandler:
 			DefaultHandlers.C2CMessage = handle
 			i = i | dto.EventToIntent(dto.EventC2CMessageCreate)

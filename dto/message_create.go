@@ -16,15 +16,26 @@ type APIMessage interface {
 	GetSendType() SendType
 }
 
+// FileType 富媒体文件类型
+type FileType uint64
+
+const (
+	FileTypeImage FileType = 1 // 图片
+	FileTypeVideo FileType = 2 // 视频
+	FileTypeVoice FileType = 3 // 语音
+	FileTypeFile  FileType = 4 // 文件（暂不开放）
+)
+
 // RichMediaMessage 富媒体消息
-// 注意：直接使用srv_send_msg=tre时会占用主动消息频率，且多媒体文件不能复用，建议先上传，然后再使用消息发送类型7进行发送
 type RichMediaMessage struct {
-	EventID    string `json:"event_id,omitempty"`     // 已经废弃：要回复的事件id, 逻辑同MsgID
-	FileType   uint64 `json:"file_type,omitempty"`    // 业务类型，图片，文件，语音，视频 文件类型，取值:1图片,2视频,3语音(目前语音只支持silk格式)
-	URL        string `json:"url,omitempty"`          // 需发送的富媒体文件，HTTP或者HTTPS链接
-	SrvSendMsg bool   `json:"srv_send_msg,omitempty"` // 为true时会直接发送到群/C2C，且会占用主动消息频率, 为false为上传富媒体文件
-	Content    string `json:"content,omitempty"`
-	MsgSeq     int64  `json:"msg_seq,omitempty"` // 机器人对于回复一个msg_id或者event_id的消息序号，指定后根据这个字段和msg_id或者event_id进行去重
+	EventID  string   `json:"event_id,omitempty"`  // 已经废弃：要回复的事件id, 逻辑同MsgID
+	MsgID    string   `json:"msg_id,omitempty"`    // 要回复的消息id，被动消息必填
+	MsgSeq   uint32   `json:"msg_seq,omitempty"`   // 同一 msg_id/event_id 的多条回复时去重序号
+	FileType FileType `json:"file_type,omitempty"` // 业务类型，文件类型，取值:1图片,2视频,3语音,4文件
+	URL      string   `json:"url,omitempty"`       // 需发送的富媒体文件，HTTP或者HTTPS链接
+	FileData []byte   `json:"file_data,omitempty"` // 富媒体文件二进制数据, 最大不超过5M
+	FileName string   `json:"file_name,omitempty"` // 文件名
+	UploadID string   `json:"upload_id,omitempty"` // 分片上传的ID
 }
 
 // GetEventID 事件ID
@@ -167,3 +178,46 @@ type InputNotify struct {
 type MediaInfo struct {
 	FileInfo []byte `json:"file_info,omitempty"` // 富媒体文件信息，通过上传接口取得
 }
+
+// UploadPrepareReq 分片上传申请请求
+type UploadPrepareReq struct {
+	FileType FileType `json:"file_type,omitempty"` // 业务类型，图片，文件，语音，视频
+	FileSize uint64   `json:"file_size,omitempty"` // 文件大小
+	FileName string   `json:"file_name,omitempty"` // 文件名
+	MD5      string   `json:"md5,omitempty"`       // 整个文件的MD5
+	SHA1     string   `json:"sha1,omitempty"`      // 整个文件的SHA1
+	MD510M   string   `json:"md5_10m,omitempty"`   // 文件前 10002432 Bytes的MD5
+}
+
+// UploadConfig 分片上传后台控制配置
+type UploadConfig struct {
+	Concurrency  uint32 `json:"concurrency,omitempty"`   // 上传并发
+	RetryTimeout uint32 `json:"retry_timeout,omitempty"` // 重试时间，单位秒
+	RetryDelay   uint32 `json:"retry_delay,omitempty"`   // 重试延迟，单位秒
+}
+
+// UploadPrepareRsp 分片上传申请响应
+type UploadPrepareRsp struct {
+	UploadID     string        `json:"upload_id,omitempty"`     // 上传任务ID
+	BlockSize    uint64        `json:"block_size,omitempty"`    // 分块大小
+	Parts        []*UploadPart `json:"parts,omitempty"`         // 分片信息列表
+	UploadConfig *UploadConfig `json:"upload_config,omitempty"` // 后台控制配置
+}
+
+// UploadPart 分片上传分片信息
+type UploadPart struct {
+	Index        uint32 `json:"index,omitempty"`         // 分片序号
+	PresignedURL string `json:"presigned_url,omitempty"` // 预签名上传链接
+	BlockSize    uint64 `json:"block_size,omitempty"`    // 分块大小
+}
+
+// UploadPartFinishReq 分片上传完成请求
+type UploadPartFinishReq struct {
+	UploadID  string `json:"upload_id,omitempty"`  // 上传任务ID
+	PartIndex uint32 `json:"part_index,omitempty"` // 分片序号
+	BlockSize uint64 `json:"block_size,omitempty"` // 分块大小
+	MD5       string `json:"md5,omitempty"`        // 分片MD5
+}
+
+// UploadPartFinishRsp 分片上传完成响应
+type UploadPartFinishRsp struct{}

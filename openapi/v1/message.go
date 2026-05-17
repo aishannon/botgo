@@ -193,6 +193,66 @@ func (o *openAPI) PostC2CMessage(ctx context.Context, userID string, msg dto.API
 	return resp.Result().(*dto.Message), nil
 }
 
+// PostGroupUploadPrepare 群文件分片上传预处理
+func (o *openAPI) PostGroupUploadPrepare(ctx context.Context, groupID string, req *dto.UploadPrepareReq,
+	opt ...options.Option) (*dto.UploadPrepareRsp, error) {
+	reqCMD := o.request(ctx).
+		SetResult(dto.UploadPrepareRsp{}).
+		SetPathParam("group_id", groupID).
+		SetBody(req)
+
+	resp, err := baseRequest(ctx, reqCMD, http.MethodPost, o.getURL(groupUploadPrepareURI), opt...)
+	if err != nil {
+		return nil, err
+	}
+	return resp.Result().(*dto.UploadPrepareRsp), nil
+}
+
+// PostGroupUploadPartFinish 群文件分片上传完成上报
+func (o *openAPI) PostGroupUploadPartFinish(ctx context.Context, groupID string, req *dto.UploadPartFinishReq,
+	opt ...options.Option) (*dto.UploadPartFinishRsp, error) {
+	reqCMD := o.request(ctx).
+		SetResult(dto.UploadPartFinishRsp{}).
+		SetPathParam("group_id", groupID).
+		SetBody(req)
+
+	resp, err := baseRequest(ctx, reqCMD, http.MethodPost, o.getURL(groupUploadPartFinishURI), opt...)
+	if err != nil {
+		return nil, err
+	}
+	return resp.Result().(*dto.UploadPartFinishRsp), nil
+}
+
+// PostC2CUploadPrepare C2C 文件分片上传预处理
+func (o *openAPI) PostC2CUploadPrepare(ctx context.Context, userID string, req *dto.UploadPrepareReq,
+	opt ...options.Option) (*dto.UploadPrepareRsp, error) {
+	reqCMD := o.request(ctx).
+		SetResult(dto.UploadPrepareRsp{}).
+		SetPathParam("user_id", userID).
+		SetBody(req)
+
+	resp, err := baseRequest(ctx, reqCMD, http.MethodPost, o.getURL(c2cUploadPrepareURI), opt...)
+	if err != nil {
+		return nil, err
+	}
+	return resp.Result().(*dto.UploadPrepareRsp), nil
+}
+
+// PostC2CUploadPartFinish C2C 文件分片上传完成上报
+func (o *openAPI) PostC2CUploadPartFinish(ctx context.Context, userID string, req *dto.UploadPartFinishReq,
+	opt ...options.Option) (*dto.UploadPartFinishRsp, error) {
+	reqCMD := o.request(ctx).
+		SetResult(dto.UploadPartFinishRsp{}).
+		SetPathParam("user_id", userID).
+		SetBody(req)
+
+	resp, err := baseRequest(ctx, reqCMD, http.MethodPost, o.getURL(c2cUploadPartFinishURI), opt...)
+	if err != nil {
+		return nil, err
+	}
+	return resp.Result().(*dto.UploadPartFinishRsp), nil
+}
+
 func baseRequest(ctx context.Context, reqCMD *resty.Request, method, url string, opt ...options.Option) (
 	*resty.Response, error) {
 	opts := getOptions(ctx, opt...)

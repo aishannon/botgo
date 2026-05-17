@@ -47,6 +47,7 @@ const (
 
 	// IntentGroupMessages 群消息事件
 	// - GROUP_AT_MESSAGE_CREATE // 群中@机器人时的消息
+	// - GROUP_MESSAGE_CREATE // 群中消息(机器人有权限接收所有消息)
 	IntentGroupMessages Intent = 1 << 25 // 群消息事件
 
 	IntentInteraction Intent = 1 << 26 // 互动事件

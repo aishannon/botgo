@@ -64,6 +64,19 @@ func (p Processor) ProcessInlineSearch(interaction *dto.WSInteractionData) error
 	return nil
 }
 
+func genUserErrMessage(data dto.UserMessage, err error) *dto.MessageToCreate {
+	return &dto.MessageToCreate{
+		Timestamp: time.Now().UnixMilli(),
+		Content:   fmt.Sprintf("处理异常:%v", err),
+		MessageReference: &dto.MessageReference{
+			// 引用这条消息
+			MessageID:             data.ID,
+			IgnoreGetMessageError: true,
+		},
+		MsgID: data.ID,
+	}
+}
+
 func genErrMessage(data dto.Message, err error) *dto.MessageToCreate {
 	return &dto.MessageToCreate{
 		Timestamp: time.Now().UnixMilli(),
@@ -78,10 +91,10 @@ func genErrMessage(data dto.Message, err error) *dto.MessageToCreate {
 }
 
 // ProcessGroupMessage 回复群消息
-func (p Processor) ProcessGroupMessage(input string, data *dto.WSGroupATMessageData) error {
-	msg := generateDemoMessage(input, dto.Message(*data))
+func (p Processor) ProcessGroupMessage(input string, data *dto.WSGroupMessageData) error {
+	msg := generateUserMessage(input, dto.UserMessage(*data))
 	if err := p.sendGroupReply(context.Background(), data.GroupID, msg); err != nil {
-		_ = p.sendGroupReply(context.Background(), data.GroupID, genErrMessage(dto.Message(*data), err))
+		_ = p.sendGroupReply(context.Background(), data.GroupID, genUserErrMessage(dto.UserMessage(*data), err))
 	}
 
 	return nil
@@ -89,13 +102,10 @@ func (p Processor) ProcessGroupMessage(input string, data *dto.WSGroupATMessageD
 
 // ProcessC2CMessage 回复C2C消息
 func (p Processor) ProcessC2CMessage(input string, data *dto.WSC2CMessageData) error {
-	userID := ""
-	if data.Author != nil && data.Author.ID != "" {
-		userID = data.Author.ID
-	}
-	msg := generateDemoMessage(input, dto.Message(*data))
+	userID := data.Author.ID
+	msg := generateUserMessage(input, dto.UserMessage(*data))
 	if err := p.sendC2CReply(context.Background(), userID, msg); err != nil {
-		_ = p.sendC2CReply(context.Background(), userID, genErrMessage(dto.Message(*data), err))
+		_ = p.sendC2CReply(context.Background(), userID, genUserErrMessage(dto.UserMessage(*data), err))
 	}
 	return nil
 }
@@ -112,12 +122,23 @@ func generateDemoMessage(input string, data dto.Message) *dto.MessageToCreate {
 	return &dto.MessageToCreate{
 		Timestamp: time.Now().UnixMilli(),
 		Content:   msg,
-		MessageReference: &dto.MessageReference{
-			// 引用这条消息
-			MessageID:             data.ID,
-			IgnoreGetMessageError: true,
-		},
-		MsgID: data.ID,
+		MsgID:     data.ID,
+	}
+}
+
+func generateUserMessage(input string, data dto.UserMessage) *dto.MessageToCreate {
+	log.Printf("收到用户消息: %+v", input)
+	msg := ""
+	if len(input) > 0 {
+		msg += "收到:" + input
+	}
+	for _, _v := range data.Attachments {
+		msg += ",收到文件类型:" + _v.ContentType
+	}
+	return &dto.MessageToCreate{
+		Timestamp: time.Now().UnixMilli(),
+		Content:   msg,
+		MsgID:     data.ID,
 	}
 }
 

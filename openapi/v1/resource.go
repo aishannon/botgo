@@ -23,12 +23,17 @@ const (
 	channelPermissionsURI      uri = "/channels/{channel_id}/members/{user_id}/permissions"
 	channelRolesPermissionsURI uri = "/channels/{channel_id}/roles/{role_id}/permissions"
 
-	messagesURI       uri = "/channels/{channel_id}/messages"
-	groupMessagesURI  uri = "/v2/groups/{group_id}/messages"
-	groupRichMediaURI uri = "/v2/groups/{group_id}/files"
+	messagesURI uri = "/channels/{channel_id}/messages"
 
-	c2cMessagesURI  uri = "/v2/users/{user_id}/messages"
-	c2cRichMediaURI uri = "/v2/users/{user_id}/files"
+	groupMessagesURI         uri = "/v2/groups/{group_id}/messages"
+	groupRichMediaURI        uri = "/v2/groups/{group_id}/files"              // 群文件上传/分片上传
+	groupUploadPrepareURI    uri = "/v2/groups/{group_id}/upload_prepare"     // 群文件分片上传预处理
+	groupUploadPartFinishURI uri = "/v2/groups/{group_id}/upload_part_finish" // 群文件分片上传完成上报
+
+	c2cMessagesURI         uri = "/v2/users/{user_id}/messages"
+	c2cRichMediaURI        uri = "/v2/users/{user_id}/files"              // C2C 文件上传/分片上传
+	c2cUploadPrepareURI    uri = "/v2/users/{user_id}/upload_prepare"     // C2C 文件分片上传预处理
+	c2cUploadPartFinishURI uri = "/v2/users/{user_id}/upload_part_finish" // C2C 文件分片上传完成上报
 
 	retractC2cMessageURI   uri = "/v2/users/{user_id}/messages/{message_id}"
 	retractGroupMessageURI uri = "/v2/groups/{group_id}/messages/{message_id}"
